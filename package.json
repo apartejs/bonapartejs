@@ -37,7 +37,10 @@
       "esbuild",
       "node-pty",
       "nx"
-    ]
+    ],
+    "overrides": {
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0"
+    }
   },
   "packageManager": "pnpm@10.32.1"
 }
