@@ -107,6 +107,9 @@ test('« Brancher » in the header lists the branches; the continuation left is 
   await dialog.getByRole('radio', { name: /La conversation seulement/ }).check();
   await dialog.getByRole('button', { name: 'Revenir' }).click();
   await expect(chat(page).userMessages).toHaveCount(1);
+  // The message taken back reaches the composer once the chat is mounted again: typed before, the text was
+  // replaced by it, and « Ajoute un export » was sent (seen on CI's Windows runner).
+  await expect(chat(page).editor).toHaveText('Ajoute un export');
   await chat(page).send('Autre chose');
   await expect(chat(page).replyText).toHaveText('Autre chose, fait.', { timeout: 15_000 });
 
