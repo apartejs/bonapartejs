@@ -28,6 +28,8 @@ export interface Messages {
   units: SizeUnits;
   /** Proper names; the same in every language, kept here with the rest. */
   families: Record<FamilyId, string>;
+  /** A model that speaks a family's format without being of it (LFM2.5 in Qwen's): the format, then its architecture. */
+  familyFormat: (family: string, architecture: string) => string;
   composer: {
     placeholder: string;
   };

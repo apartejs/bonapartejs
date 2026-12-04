@@ -308,6 +308,8 @@ export interface ModelChoice {
   sizeBytes: number;
   source: ModelSource;
   family: FamilyId | null;
+  /** The architecture its header says (`qwen3`, `lfm2`…): a family is the format it speaks, not who made it. */
+  architecture: string | null;
   /** The built-in engine can speak to it. */
   supported: boolean;
   /** Why it cannot: the screen says it, with the way out (a service). */
@@ -1375,6 +1377,7 @@ export function createCore(deps: CoreDeps): Core {
           return {
             ...base,
             family: null,
+            architecture: null,
             supported: false,
             problem: 'unreadable',
             kvBytesPerToken: null,
@@ -1394,6 +1397,7 @@ export function createCore(deps: CoreDeps): Core {
         return {
           ...base,
           family: info.family,
+          architecture: info.architecture,
           supported: problem === undefined,
           ...(problem ? { problem } : {}),
           kvBytesPerToken: kvBytesPerToken(info, settings.cacheType),

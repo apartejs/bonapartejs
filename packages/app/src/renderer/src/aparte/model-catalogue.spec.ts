@@ -20,6 +20,7 @@ const model = (name: string, extra: Partial<ModelChoiceView> = {}): ModelChoiceV
   sizeBytes: 21.3 * GiB,
   source: 'custom',
   family: 'gemma',
+  architecture: 'gemma4',
   supported: true,
   kvBytesPerToken: 20_480,
   announcement: { kind: 'engine-load', seconds: 22, secondsEstimated: false, vramBytes: 23.1 * GiB, gpuBytes: 24 * GiB, verdict: 'tight' },

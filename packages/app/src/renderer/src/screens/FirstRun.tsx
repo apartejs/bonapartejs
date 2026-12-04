@@ -43,6 +43,8 @@ import { FailureCard } from '../failures/FailureCard';
 import { bridge } from '../bridge';
 import { formatBytes, formatSeconds, type NumberStyle } from '../format';
 import type { Messages } from '../i18n/index';
+import { modelKind } from './model-kind';
+import { publisherOf } from './publisher';
 import { quantOf } from './quant';
 
 type Failure = Extract<EngineLoadResult, { ok: false }>['error'];
@@ -615,10 +617,12 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
         })()
       : null;
 
+  // Two models of one name (two publishers' files): each says whose it is.
+  const twice = new Set((models ?? []).map((model) => model.name).filter((name, index, all) => all.indexOf(name) !== index));
   // The models the search leaves: each word of it in the name or the family, whatever the case.
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = (models ?? []).filter((model) => {
-    const said = `${model.name} ${model.family ? messages.families[model.family] : ''}`.toLowerCase();
+    const said = `${model.name} ${modelKind(model.family, model.architecture, messages.families, messages.familyFormat) ?? ''}`.toLowerCase();
     return words.every((word) => said.includes(word));
   });
 
@@ -748,7 +752,13 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
                           />
                           <span className="aparte-field-choice__body model-row__file">
                             <span className="model-row__name">{model.name}</span>
-                            {model.family ? <span className="aparte-field-hint">{messages.families[model.family]}</span> : null}
+                            {model.family || twice.has(model.name) ? (
+                              <span className="aparte-field-hint">
+                                {[modelKind(model.family, model.architecture, messages.families, messages.familyFormat), twice.has(model.name) ? publisherOf(model.path) : null]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </span>
+                            ) : null}
                             {model.problem ? <span className="aparte-field-warning">{text.problem[model.problem]}</span> : null}
                           </span>
                           <span className="model-row__figure">{formatBytes(model.sizeBytes, style)}</span>

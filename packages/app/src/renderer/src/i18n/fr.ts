@@ -6,6 +6,7 @@ export const fr: Messages = {
   },
   units: { b: 'o', kb: 'Ko', mb: 'Mo', gb: 'Go' },
   families: { qwen: 'Qwen', gemma: 'Gemma', llama: 'Llama', mistral: 'Mistral', 'gpt-oss': 'gpt-oss' },
+  familyFormat: (family, architecture) => `Format ${family} · ${architecture}`,
   composer: {
     placeholder: 'Réponds, ou demande autre chose…',
   },
