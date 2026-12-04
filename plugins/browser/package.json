@@ -1,6 +1,6 @@
 {
   "name": "@aparte/bonaparte-plugin-browser",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "bonaparte — the built-in browser: pages the agent opens, reads, pictures and acts on",
   "license": "MIT",

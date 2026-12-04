@@ -258,15 +258,11 @@ body {
   grid-template-columns: auto minmax(0, 1fr) 6rem 7rem 11rem;
 }
 
-/* Many models scroll in a box of their own: the context and « Démarrer » stay in sight (Paul, 2026-12-04). */
+/* One scroll, the page's: a box of its own in it made two, its last rows under « Démarrer » (Paul, 2026-12-04). */
 .first-run__model-list {
   display: flex;
   flex-direction: column;
   gap: var(--aparte-space-2);
-  max-height: min(46vh, 30rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-inline-end: var(--aparte-space-1);
 }
 
 .first-run__search {
@@ -412,8 +408,9 @@ body {
   bottom: 0;
   z-index: 1;
   padding-bottom: var(--aparte-space-4);
-  /* The card's own background (aparté's surface), not the page's. */
+  /* The card's own background (aparté's surface), not the page's, and a shade above: what passes under it is seen to. */
   background: var(--aparte-surface-1);
+  box-shadow: 0 -12px 16px -12px color-mix(in srgb, var(--aparte-text) 18%, transparent);
 }
 
 .first-run__footer[hidden] {
@@ -4686,6 +4683,16 @@ body {
 
 .engine-setup {
   padding-top: calc(var(--aparte-space-8) * 3 - env(titlebar-area-height, 0px));
+}
+
+/* « Démarrer » is held at the page's padding edge: with no padding below, at the window's very bottom, and the room
+   under the card is its margin — else rows passed under the bar (Paul, 2026-12-04). */
+.engine-setup.first-run {
+  padding-bottom: 0;
+}
+
+.engine-setup.first-run > .first-run__card {
+  margin-bottom: var(--aparte-space-8);
 }
 
 .bonaparte-drag {

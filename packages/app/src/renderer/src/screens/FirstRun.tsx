@@ -625,7 +625,11 @@ export function FirstRun({ messages, locale, onReady, onService, onBack, updates
   // The models the search leaves: each word of it in the name or the family, whatever the case.
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = (models ?? []).filter((model) => {
-    const said = `${model.name} ${modelKind(model.family, model.architecture, messages.families, messages.familyFormat) ?? ''}`.toLowerCase();
+    // What a model is: its name and its architecture; its family only when it is one — « qwen » finds no LFM that
+    // speaks Qwen's format (Paul, 2026-12-04).
+    const genuine = model.family !== null && (!model.architecture || model.architecture.toLowerCase().startsWith(model.family));
+    const family = genuine && model.family ? messages.families[model.family] : '';
+    const said = `${model.name} ${model.architecture ?? ''} ${family}`.toLowerCase();
     return words.every((word) => said.includes(word));
   });
 

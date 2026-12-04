@@ -249,15 +249,43 @@ test('a model downloaded while another runs joins the composer’s picker once i
 
 // Paul, 2026-12-04, on his own machine: with many models the list pushed the context and « Démarrer » out of sight,
 // the whole page scrolling, and there was no way to find one.
-test('many models: the list scrolls on its own, « Démarrer » stays in sight, and a search finds one', async ({ launch }) => {
+// Then, the same day: two scrolls, one in the other, and the footer over the list — one column, the page alone
+// scrolls, « Démarrer » held at the bottom of the window (two columns would not hold a narrow window).
+test('many models: one scroll, the page’s; « Démarrer » stays in sight; a search finds what a model really is', async ({ launch }) => {
   const many = Object.fromEntries(Array.from({ length: 24 }, (_, index) => [`gemma-4-e2e-${String(index).padStart(2, '0')}`, {}]));
-  const { page } = await launch({ managed: { models: { ...many, 'gemma-4-rare': {} } } });
+  const { page } = await launch({
+    managed: {
+      models: {
+        ...many,
+        'gemma-4-rare': {},
+        'qwen-vrai': { architecture: 'qwen3', chatTemplate: FAKE_QWEN_TEMPLATE },
+        'aimi-lfm': { architecture: 'lfm2', chatTemplate: FAKE_QWEN_TEMPLATE },
+      },
+    },
+  });
   const rows = page.locator('.model-row');
-  await expect(rows).toHaveCount(25);
-  // The list holds its rows in a box of its own, which scrolls; the button stays where the person sees it.
+  await expect(rows).toHaveCount(27);
+  // One scroll: the list has none of its own, the page does.
   const list = page.locator('.first-run__model-list');
-  expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight + 1)).toBe(false);
+  expect(await page.locator('.engine-setup').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect(page.getByRole('button', { name: /^Démarrer/ })).toBeInViewport();
+  // Held at the very bottom of the window, mid-page: nothing of a row shows below it (the page's own padding once
+  // held it higher, rows passing under it).
+  await page.locator('.engine-setup').evaluate((element) => element.scrollTo({ top: 400 }));
+  const held = await page.evaluate(() => ({
+    footer: document.querySelector('.first-run__footer')!.getBoundingClientRect().bottom,
+    page: document.querySelector('.engine-setup')!.getBoundingClientRect().bottom,
+  }));
+  expect(held.page - held.footer).toBeLessThanOrEqual(1);
+  // Held at the bottom, the bar hides no row for good: at the end of the page the last one is above it.
+  await page.locator('.engine-setup').evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+  const { lastBottom, footerTop } = await page.evaluate(() => ({
+    lastBottom: [...document.querySelectorAll('.model-row')].at(-1)!.getBoundingClientRect().bottom,
+    footerTop: document.querySelector('.first-run__footer')!.getBoundingClientRect().top,
+  }));
+  expect(lastBottom).toBeLessThanOrEqual(footerTop);
+  await expect(rows.filter({ hasText: 'aimi-lfm' })).toContainText('Format Qwen · lfm2');
   // The page's own scrollbar starts under the strip of the title bar, never under Windows' buttons (Paul, 2026-12-04).
   const { strip, border } = await page.evaluate(() => ({
     strip: document.querySelector('.bonaparte-drag')!.getBoundingClientRect().height,
@@ -269,6 +297,13 @@ test('many models: the list scrolls on its own, « Démarrer » stays in sight, 
   await search.fill('rare');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('gemma-4-rare');
+  // « qwen » finds the Qwen, not a model that only speaks its format.
+  await search.fill('qwen');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('qwen-vrai');
+  await search.fill('lfm2');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('aimi-lfm');
   await search.fill('introuvable');
   await expect(rows).toHaveCount(0);
   await expect(page.locator('.first-run__model-list')).toContainText('Aucun modèle ne correspond à « introuvable ».');
