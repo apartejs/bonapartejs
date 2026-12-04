@@ -24,6 +24,9 @@ export const fr: Messages = {
     title: 'Préparons le moteur',
     lede: 'Le moteur intégré fait tourner ton modèle avec llama.cpp et garde la mémoire de chaque conversation. Tu peux aussi brancher un service que tu as déjà. Rien n’est chargé ni envoyé avant ton clic.',
     modelsLegend: 'Modèles trouvés',
+    searchModels: 'Rechercher un modèle',
+    searchModelsPlaceholder: 'Nom, famille…',
+    noModelMatches: (query) => `Aucun modèle ne correspond à « ${query} ».`,
     searching: 'Recherche des modèles…',
     perToken: (size) => `${size} par jeton`,
     verdict: { fits: 'tient', tight: 'juste', 'too-big': 'trop gros', unknown: 'non mesuré' },
@@ -82,6 +85,13 @@ export const fr: Messages = {
     },
     columns: { file: 'Fichier', size: 'Taille', perToken: 'Mémoire / jeton', vram: (k) => `Mémoire vidéo à ${k} k` },
     foundIn: 'Trouvés dans',
+    sources: {
+      bonaparte: (n) => `les modèles de bonaparte (${n})`,
+      lmstudio: (n) => `LM Studio (${n})`,
+      'hf-cache': (n) => `le cache de Hugging Face (${n})`,
+      custom: (n) => `tes dossiers (${n})`,
+      manual: (n) => `tes fichiers (${n})`,
+    },
     addFolder: 'Ajouter un dossier…',
     recommended: {
       title: 'Conseillés pour ta machine',

@@ -7,7 +7,7 @@
 
 import { readdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { delimiter, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 
 export type ModelSource = 'bonaparte' | 'lmstudio' | 'hf-cache' | 'custom' | 'manual';
 
@@ -109,5 +109,37 @@ export async function scanModels(
     await walk(root.dir, root.source, 0);
   }
 
-  return [...byPath.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return joinSplitParts([...byPath.values()]).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** A part of a model split by llama.cpp's gguf-split: `<name>-00001-of-00003.gguf`. */
+const SPLIT_PART = /^(.*)-(\d{5})-of-(\d{5})$/;
+
+/**
+ * A model split in parts is one model: its first part — the one llama.cpp is given, the rest read beside it —, named
+ * without the part, the size of all of them. One whose parts are not all there is not offered: it would not load
+ * (Paul, 2026-12-04: the second part showed as a file whose header « ne se lit pas »).
+ */
+function joinSplitParts(models: DiscoveredModel[]): DiscoveredModel[] {
+  const kept: DiscoveredModel[] = [];
+  const splits = new Map<string, { parts: Map<number, DiscoveredModel>; total: number; name: string }>();
+  for (const model of models) {
+    const part = SPLIT_PART.exec(model.name);
+    if (!part) {
+      kept.push(model);
+      continue;
+    }
+    const [, name, index, total] = part as unknown as [string, string, string, string];
+    const key = `${dirname(model.path)}\u0000${name}\u0000${total}`;
+    const split = splits.get(key) ?? { parts: new Map(), total: Number(total), name };
+    split.parts.set(Number(index), model);
+    splits.set(key, split);
+  }
+  for (const split of splits.values()) {
+    const first = split.parts.get(1);
+    if (!first || split.parts.size !== split.total) continue;
+    const sizeBytes = [...split.parts.values()].reduce((sum, part) => sum + part.sizeBytes, 0);
+    kept.push({ ...first, name: split.name, sizeBytes });
+  }
+  return kept;
 }

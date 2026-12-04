@@ -42,6 +42,11 @@ export interface Messages {
     title: string;
     lede: string;
     modelsLegend: string;
+    /** The search above a long list of models, its label and its placeholder. */
+    searchModels: string;
+    searchModelsPlaceholder: string;
+    /** What a search found nothing for. */
+    noModelMatches: (query: string) => string;
     searching: string;
     perToken(size: string): string;
     verdict: Record<Verdict, string>;
@@ -79,6 +84,8 @@ export interface Messages {
     gpu: { title: string; found: string; memory(size: string): string; unknown: string };
     columns: { file: string; size: string; perToken: string; vram(k: string): string };
     foundIn: string;
+    /** Where models were found, by source, with how many (never each folder: Paul, 2026-12-04). */
+    sources: Record<'bonaparte' | 'lmstudio' | 'hf-cache' | 'custom' | 'manual', (count: number) => string>;
     addFolder: string;
     recommended: {
       title: string;

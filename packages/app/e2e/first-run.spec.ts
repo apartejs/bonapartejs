@@ -246,3 +246,30 @@ test('a model downloaded while another runs joins the composer’s picker once i
   await picker.click();
   await expect(page.getByRole('option', { name: /gemma-petit/ })).toBeVisible();
 });
+
+// Paul, 2026-12-04, on his own machine: with many models the list pushed the context and « Démarrer » out of sight,
+// the whole page scrolling, and there was no way to find one.
+test('many models: the list scrolls on its own, « Démarrer » stays in sight, and a search finds one', async ({ launch }) => {
+  const many = Object.fromEntries(Array.from({ length: 24 }, (_, index) => [`gemma-4-e2e-${String(index).padStart(2, '0')}`, {}]));
+  const { page } = await launch({ managed: { models: { ...many, 'gemma-4-rare': {} } } });
+  const rows = page.locator('.model-row');
+  await expect(rows).toHaveCount(25);
+  // The list holds its rows in a box of its own, which scrolls; the button stays where the person sees it.
+  const list = page.locator('.first-run__model-list');
+  expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect(page.getByRole('button', { name: /^Démarrer/ })).toBeInViewport();
+  // The page's own scrollbar starts under the strip of the title bar, never under Windows' buttons (Paul, 2026-12-04).
+  const { strip, border } = await page.evaluate(() => ({
+    strip: document.querySelector('.bonaparte-drag')!.getBoundingClientRect().height,
+    border: parseFloat(getComputedStyle(document.querySelector('.engine-setup')!).borderTopWidth),
+  }));
+  expect(border).toBe(strip);
+
+  const search = page.getByRole('searchbox', { name: 'Rechercher un modèle' });
+  await search.fill('rare');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('gemma-4-rare');
+  await search.fill('introuvable');
+  await expect(rows).toHaveCount(0);
+  await expect(page.locator('.first-run__model-list')).toContainText('Aucun modèle ne correspond à « introuvable ».');
+});

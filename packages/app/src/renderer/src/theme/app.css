@@ -163,6 +163,8 @@ body {
  */
 .first-run__card {
   max-width: 880px;
+  /* aparté's card hides what overflows, which holds back a sticky footer: clip cuts the corners, scrolls nothing. */
+  overflow: clip;
 }
 
 .first-run__brand {
@@ -254,6 +256,26 @@ body {
 
 .first-run__models .model-row {
   grid-template-columns: auto minmax(0, 1fr) 6rem 7rem 11rem;
+}
+
+/* Many models scroll in a box of their own: the context and « Démarrer » stay in sight (Paul, 2026-12-04). */
+.first-run__model-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aparte-space-2);
+  max-height: min(46vh, 30rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: var(--aparte-space-1);
+}
+
+.first-run__search {
+  width: 100%;
+}
+
+.first-run__no-match {
+  padding: var(--aparte-space-4);
+  text-align: center;
 }
 
 .model-row__figure {
@@ -385,6 +407,12 @@ body {
   gap: var(--aparte-space-4);
   padding-top: var(--aparte-space-5);
   border-top: var(--aparte-border-width) solid var(--aparte-border);
+  /* « Démarrer » stays at the bottom of the screen however long the page (Paul, 2026-12-04). */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-bottom: var(--aparte-space-4);
+  background: var(--aparte-bg);
 }
 
 .first-run__footer[hidden] {
@@ -4639,6 +4667,18 @@ body {
  */
 :root {
   --bonaparte-window-controls: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+
+/* A page that scrolls from the window's top starts its scrollbar under the strip, never under Windows' buttons:
+   a transparent border, inside which the bar is drawn (Paul, 2026-12-04). */
+.engine-setup,
+.settings__page,
+.inbox-page {
+  border-top: env(titlebar-area-height, 0px) solid transparent;
+}
+
+.engine-setup {
+  padding-top: calc(var(--aparte-space-8) * 3 - env(titlebar-area-height, 0px));
 }
 
 .bonaparte-drag {

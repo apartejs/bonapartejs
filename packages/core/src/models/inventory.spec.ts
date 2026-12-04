@@ -51,6 +51,27 @@ describe('scanModels', () => {
     expect(models.map((m) => m.name)).toEqual(['Qwen3.6-35B-A3B-Q4_K_M']);
   });
 
+  // Paul, 2026-12-04: a model split in two (« -00001-of-00002 », « -00002-of-00002 ») showed its second part as a
+  // file whose header « ne se lit pas » — only the first part carries one. llama.cpp loads the first and reads the
+  // rest beside it: one model, its whole size.
+  it('a model split in parts is one model: its first part, the size of all of them', async () => {
+    const root = await tree({
+      'Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf': 'x'.repeat(40),
+      'Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf': 'y'.repeat(25),
+      'other-Q8_0.gguf': 'z'.repeat(8),
+    });
+    const models = await scanModels([{ dir: root, source: 'lmstudio' }]);
+    expect(models.map((m) => m.name)).toEqual(['other-Q8_0', 'Qwen4-35B-A3B-UD-Q4_K_XL']);
+    const split = models.find((m) => m.name === 'Qwen4-35B-A3B-UD-Q4_K_XL')!;
+    expect(split.path).toBe(join(root, 'Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf'));
+    expect(split.sizeBytes).toBe(65);
+  });
+
+  it('a split model whose parts are not all there is not offered', async () => {
+    const root = await tree({ 'big-Q4_K_M-00001-of-00003.gguf': 'x', 'big-Q4_K_M-00002-of-00003.gguf': 'y' });
+    expect(await scanModels([{ dir: root, source: 'lmstudio' }])).toEqual([]);
+  });
+
   it('silently ignores absent roots', async () => {
     const root = await tree({ 'm.gguf': 'x' });
     const models = await scanModels([

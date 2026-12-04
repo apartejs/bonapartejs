@@ -43,6 +43,7 @@ import { FailureCard } from '../failures/FailureCard';
 import { bridge } from '../bridge';
 import { formatBytes, formatSeconds, type NumberStyle } from '../format';
 import type { Messages } from '../i18n/index';
+import { quantOf } from './quant';
 
 type Failure = Extract<EngineLoadResult, { ok: false }>['error'];
 type InstallFailure = Extract<LlamaInstallResult, { ok: false }>['error'];
@@ -190,6 +191,9 @@ function LlamaStatus({ llama, text, style, downloading, busy, failure, onDownloa
 
 type Verdict = NonNullable<ModelChoiceView['announcement']>['verdict'];
 
+/** From how many models the list offers its search. */
+const SEARCH_FROM = 8;
+
 const TONE: Record<Verdict, string> = {
   fits: 'first-run__verdict--fits',
   tight: 'first-run__verdict--tight',
@@ -212,12 +216,6 @@ function firstChoice(models: readonly ModelChoiceView[]): string | null {
   const candidates = models.filter(loadable);
   const fitting = candidates.find((model) => model.announcement?.verdict !== 'too-big');
   return (fitting ?? candidates[0])?.path ?? null;
-}
-
-/** The folder a model file sits in, whatever the platform's separator. */
-function folderOf(path: string): string {
-  const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-  return cut > 0 ? path.slice(0, cut) : path;
 }
 
 /** Thousands of tokens, as the board writes them (« 32 »). */
@@ -442,6 +440,8 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
   const [engine, setEngineChoice] = useState<'builtin' | 'service'>('builtin');
   const [models, setModels] = useState<ModelChoiceView[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  // The search above a long list: by name, file or family (Paul, 2026-12-04).
+  const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   // « Choisir un fichier… » (task 12.3): the system's dialog, the file kept only when it answers as llama.cpp does.
@@ -599,7 +599,8 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
   }
 
   const gpuBytes = models?.find((model) => model.announcement)?.announcement?.gpuBytes ?? null;
-  const folders = [...new Set((models ?? []).map((model) => folderOf(model.path)))];
+  // Where the models were found: each source and how many, never each folder (a wall of paths, Paul, 2026-12-04).
+  const sources = [...(models ?? []).reduce((count, model) => count.set(model.source, (count.get(model.source) ?? 0) + 1), new Map<ModelChoiceView['source'], number>())];
   const toFetch = recommended.filter((model) => model.path === null);
 
   // The gauge: the model, its context, and the margin the load keeps, out of the card's memory.
@@ -613,6 +614,13 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
           return { context: kv, margin, total, share };
         })()
       : null;
+
+  // The models the search leaves: each word of it in the name or the family, whatever the case.
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = (models ?? []).filter((model) => {
+    const said = `${model.name} ${model.family ? messages.families[model.family] : ''}`.toLowerCase();
+    return words.every((word) => said.includes(word));
+  });
 
   return (
     <section className="engine-setup first-run" aria-labelledby="engine-setup-title">
@@ -706,13 +714,26 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
                     </div>
                   ) : (
                     <>
+                      {models.length > SEARCH_FROM ? (
+                        <input
+                          type="search"
+                          className="aparte-field first-run__search"
+                          aria-label={text.searchModels}
+                          placeholder={text.searchModelsPlaceholder}
+                          value={query}
+                          onChange={(event) => setQuery(event.target.value)}
+                        />
+                      ) : null}
                       <div className="first-run__columns" aria-hidden="true">
                         <span>{text.columns.file}</span>
                         <span>{text.columns.size}</span>
                         <span>{text.columns.perToken}</span>
                         <span>{text.columns.vram(kilo(context ?? 32_768))}</span>
                       </div>
-                      {models.map((model) => (
+                      {/* The rows scroll in a box of their own: the context and « Démarrer » stay in sight (Paul, 2026-12-04). */}
+                      <div className="first-run__model-list">
+                      {shown.length === 0 ? <p className="aparte-field-hint first-run__no-match">{text.noModelMatches(query.trim())}</p> : null}
+                      {shown.map((model) => (
                         <label
                           key={model.path}
                           className={`aparte-field-choice aparte-field-choice--boxed model-row${model.path === selected ? ' aparte-field-choice--selected' : ''}`}
@@ -739,16 +760,14 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
                           </span>
                         </label>
                       ))}
+                      </div>
                     </>
                   )}
                   <p className="first-run__where">
-                    {folders.length > 0 ? (
-                      <>
-                        <span>{text.foundIn}</span>
-                        {folders.map((folder) => (
-                          <code key={folder}>{folder}</code>
-                        ))}
-                      </>
+                    {sources.length > 0 ? (
+                      <span>
+                        {text.foundIn} {sources.map(([source, count]) => text.sources[source](count)).join(', ')}
+                      </span>
                     ) : null}
                     {models.length > 0 ? (
                       <button type="button" className="aparte-btn aparte-btn--sm aparte-btn--ghost aparte-btn--primary first-run__add" onClick={addFolder}>
@@ -770,7 +789,9 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
                       <div className="recommended-row__head">
                         <span className="recommended-row__name">
                           <strong>{model.name}</strong>
-                          <span className="aparte-field-hint">{messages.families[model.family]}</span>
+                          <span className="aparte-field-hint">
+                            {[messages.families[model.family], quantOf(model.file)].filter(Boolean).join(' · ')}
+                          </span>
                         </span>
                         {fetching === model.id ? null : (
                           <button
