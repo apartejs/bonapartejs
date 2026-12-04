@@ -5,6 +5,26 @@ All notable changes to bonaparte are documented here. The format follows
 [semantic versioning](https://semver.org/). Every `@aparte/bonaparte*` package
 ships at one version.
 
+## [0.1.1] - 2026-12-04
+
+What the first install on a real machine showed, with many models on the disk.
+
+### Fixed
+
+- **The first launch with many models**: the list scrolls in a box of its own,
+  with a search by name or family; « Démarrer » stays at the bottom of the
+  screen; « Trouvés dans » names the places searched and how many models each
+  holds, never every folder.
+- **A model split in parts** (`-00001-of-00002.gguf`…) is one model: its first
+  part, with the size of all of them. Its second part no longer shows as a
+  file whose header cannot be read; a split model with a part missing is not
+  offered.
+- **What a model is**: a model that speaks Qwen's chat format without being a
+  Qwen (LFM2.5, Granite) is said so, with its architecture; two models of one
+  name show their publisher; a recommended model shows its quantisation.
+- **The title bar**: the scrollbar of the first launch, the settings and
+  « À traiter » starts under the title bar, never under Windows' buttons.
+
 ## [0.1.0] - 2026-11-21
 
 The first version, restarted from zero on apartéJS 1.7 and built on 1.16:
