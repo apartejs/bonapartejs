@@ -48,7 +48,6 @@ import {
   localize,
   type PluginStatus,
   type InboxView,
-  updatesList,
 } from '@aparte/bonaparte-shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { allowAndSwitch, createApprovalResolver, createApprovalsStore, rememberAndAllow, type ApprovalRequest } from './aparte/approvals';
@@ -139,7 +138,7 @@ import { TooBigCard } from './failures/TooBigCard';
 import { EngineDiedCard } from './failures/EngineDied';
 import { DiskFullCard } from './failures/DiskFullCard';
 import { ConversationSettingsDialog } from './dialogs/ConversationSettings';
-import { UpdatesDialog, updatesCount } from './dialogs/Updates';
+import { offeredBefore, rememberOffered, UpdatesDialog, useUpdatesEntry, type UpdatesEntry } from './dialogs/Updates';
 import { TURN_ACTIVITY } from './aparte/runner';
 import { useConversationStatuses, useRunningConversations, useWaitingMarks, type Statuses } from './shell/statuses';
 
@@ -176,12 +175,15 @@ function Workspace({
   locale,
   engine,
   startOn,
+  updates,
 }: {
   messages: Messages;
   locale: Locale;
   engine: EngineStateView;
   /** The service the first launch connected (task 9.6): the first conversation starts there. */
   startOn: { provider: string; model: string } | null;
+  /** « Mises à jour », held by the window's root. */
+  updates: UpdatesEntry;
 }) {
   // One manager for every chat; its single `activeId` names whichever chat moved last, so the
   // conversation open is the shown chat's (aparté's « several live chats »).
@@ -353,27 +355,7 @@ function Workspace({
   const [settingsOf, setSettingsOf] = useState<string | null>(null);
   // « Mises à jour » (task 13.1): how many are ready, read at start, when the main process says so, and as the dialog closes;
   // and whether the app's own update could not be checked (audit N4), never silence.
-  const [updatesOpen, setUpdatesOpen] = useState(false);
-  const [updatesReady, setUpdatesReady] = useState(0);
-  const [updatesCheckFailed, setUpdatesCheckFailed] = useState(false);
-  useEffect(() => {
-    if (updatesOpen) return;
-    let live = true;
-    const read = (): void =>
-      void bridge.invoke(updatesList, { check: false }).then((view) => {
-        if (!live) return;
-        setUpdatesReady(updatesCount(view));
-        setUpdatesCheckFailed(view.appCheck !== null);
-      });
-    read();
-    const off = bridge.on((event) => {
-      if (event.kind === 'updates') read();
-    });
-    return () => {
-      live = false;
-      off();
-    };
-  }, [updatesOpen]);
+  const { setOpen: setUpdatesOpen, ready: updatesReady, checkFailed: updatesCheckFailed } = updates;
   const pluginPanes = useMemo(
     () =>
       plugins
@@ -1737,7 +1719,6 @@ function Workspace({
         }}
       />
       <ConversationSettingsDialog messages={messages} locale={locale} conversationId={settingsOf} onClose={() => setSettingsOf(null)} />
-      <UpdatesDialog messages={messages} locale={locale} open={updatesOpen} onClose={() => setUpdatesOpen(false)} />
       {inboxOpen ? (
         <InboxPage
           messages={messages}
@@ -2174,6 +2155,17 @@ function Workspace({
  * to the conversations. Launching the app never loads anything.
  */
 export function App({ messages, locale }: { messages: Messages; locale: Locale }) {
+  // « Mises à jour »: one, for the first launch and the conversations alike. A new version of the app is offered by
+  // itself at start, once — as a confirmation, never installed by it (Paul, 2026-12-04); the entry stays after.
+  const updates = useUpdatesEntry();
+  const offered = useRef(false);
+  useEffect(() => {
+    if (!updates.appVersion || offered.current) return;
+    offered.current = true;
+    if (offeredBefore(updates.appVersion)) return;
+    rememberOffered(updates.appVersion);
+    updates.setOpen(true);
+  }, [updates]);
   const [engine, setEngine] = useState<EngineStateView | null>(null);
   // A service added (task 9.6): an engine is chosen, the first launch is not shown again.
   const [serviceAdded, setServiceAdded] = useState<boolean | null>(null);
@@ -2235,10 +2227,12 @@ export function App({ messages, locale }: { messages: Messages; locale: Locale }
 
   return (
     <main className="bonaparte-window">
+      <UpdatesDialog messages={messages} locale={locale} open={updates.open} onClose={() => updates.setOpen(false)} />
       {engine === null || serviceAdded === null ? null : needsModel ? (
         <FirstRun
           messages={messages}
           locale={locale}
+          updates={updates}
           onReady={setEngine}
           onService={(service) => {
             setStartOn(service);
@@ -2251,6 +2245,7 @@ export function App({ messages, locale }: { messages: Messages; locale: Locale }
             <FirstRun
               messages={messages}
               locale={locale}
+              updates={updates}
               onReady={(state) => {
                 setEngine(state);
                 setSetupAsked(false);
@@ -2264,7 +2259,7 @@ export function App({ messages, locale }: { messages: Messages; locale: Locale }
           ) : null}
           {/* Kept mounted under the panel: a reply goes on, a draft stays. */}
           <div className="workspace-holder" hidden={setupAsked}>
-            <Workspace messages={messages} locale={locale} engine={engine} startOn={startOn} />
+            <Workspace messages={messages} locale={locale} engine={engine} startOn={startOn} updates={updates} />
           </div>
         </>
       )}

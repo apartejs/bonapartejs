@@ -186,7 +186,7 @@ from the repository's releases, a tag making one draft; the packed app is
 run by a test before it is published. `npx @aparte/bonaparte` launches the
 app it carries. The security audit of the whole repository (the ten rules,
 `docs/superpowers/plans/securite.md`) found 23 defects, all fixed or ruled
-on; every package is at 0.1.1 (Paul, 2026-11-21: « plutôt 0 »; 0.1.0 the first version published, 0.1.1 what his first install showed).
+on; every package is at 0.1.2 (Paul, 2026-11-21: « plutôt 0 »; 0.1.0 the first version published, 0.1.1 what his first install showed, 0.1.2 the first one his install updates itself to).
 
 ## apartéJS frictions — MANDATORY
 

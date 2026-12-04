@@ -1297,6 +1297,8 @@ for (const locale of ['fr', 'en'] as const) {
       });
       await page.emulateMedia({ colorScheme: scheme });
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1440, 1000));
+      // The app's update is offered by itself at start: closed, to start the engine (its picture comes below).
+      await page.locator('.updates-dialog').getByRole('button', { name: fr ? 'Fermer' : 'Close' }).click({ timeout: 15_000 });
       await page.getByRole('button', { name: fr ? 'Démarrer' : 'Start' }).click();
       const ui = chat(page);
       await expect(ui.composer(fr ? 'Réponds, ou demande autre chose…' : 'Reply, or ask something else…')).toBeVisible({ timeout: 20_000 });

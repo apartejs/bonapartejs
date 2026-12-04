@@ -5,6 +5,21 @@ All notable changes to bonaparte are documented here. The format follows
 [semantic versioning](https://semver.org/). Every `@aparte/bonaparte*` package
 ships at one version.
 
+## [0.1.2] - 2026-12-04
+
+The first version that an installed bonaparte offers by itself.
+
+### Fixed
+
+- **The first launch with many models has one scroll, the page's**: the list
+  no longer scrolls in a box of its own inside it. « Démarrer » is held at
+  the very bottom of the window, on the card's background with a shade above
+  it; no row passes under it, and at the end of the page the last one is
+  above it.
+- **The search finds what a model is**: its name and its architecture, and
+  its family only when it is one — « qwen » no longer finds a model that
+  only speaks Qwen's chat format (LFM2.5, Granite).
+
 ## [0.1.1] - 2026-12-04
 
 What the first install on a real machine showed, with many models on the disk.
@@ -24,6 +39,13 @@ What the first install on a real machine showed, with many models on the disk.
   name show their publisher; a recommended model shows its quantisation.
 - **The title bar**: the scrollbar of the first launch, the settings and
   « À traiter » starts under the title bar, never under Windows' buttons.
+
+### Changed
+
+- **A new version of the app is offered at start**: « Mises à jour » opens by
+  itself, once per version, as a confirmation — nothing is installed without
+  a click; closed, its entry stays. The first launch offers it too, before
+  any model is loaded.
 
 ## [0.1.0] - 2026-11-21
 

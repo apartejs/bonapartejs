@@ -1,6 +1,6 @@
 {
   "name": "@aparte/bonaparte-core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "bonaparte — the core: engine, journal, KV memory, agent loop, tools, permissions. Pure Node, no Electron.",
   "license": "MIT",
   "author": "Paul Richez",

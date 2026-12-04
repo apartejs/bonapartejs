@@ -1,6 +1,6 @@
 {
   "name": "@aparte/bonaparte-plugin-sdk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "bonaparte — what a plugin author imports: the manifest, the context of its Node half, definePlugin",
   "license": "MIT",
   "author": "Paul Richez",

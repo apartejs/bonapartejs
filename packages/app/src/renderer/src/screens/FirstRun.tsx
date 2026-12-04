@@ -36,13 +36,14 @@ import {
   type RecommendedModelView,
 } from '@aparte/bonaparte-shared';
 import { useEffect, useId, useState } from 'react';
-import { Glyph } from '../shell/icons';
+import { Glyph, Icon } from '../shell/icons';
 import { Choice } from '../settings/controls';
 import { TooBigCard } from '../failures/TooBigCard';
 import { FailureCard } from '../failures/FailureCard';
 import { bridge } from '../bridge';
 import { formatBytes, formatSeconds, type NumberStyle } from '../format';
 import type { Messages } from '../i18n/index';
+import type { UpdatesEntry } from '../dialogs/Updates';
 import { modelKind } from './model-kind';
 import { publisherOf } from './publisher';
 import { quantOf } from './quant';
@@ -434,9 +435,11 @@ export interface FirstRunProps {
   onService(service: { provider: string; model: string }): void;
   /** Opened again after the first launch: back to the conversations, nothing changed. */
   onBack?(): void;
+  /** « Mises à jour », held by the window's root: before any model, reached from here (Paul, 2026-12-04). */
+  updates: UpdatesEntry;
 }
 
-export function FirstRun({ messages, locale, onReady, onService, onBack }: FirstRunProps) {
+export function FirstRun({ messages, locale, onReady, onService, onBack, updates }: FirstRunProps) {
   const text = messages.engineSetup;
   const style: NumberStyle = { locale, units: messages.units };
   const [engine, setEngineChoice] = useState<'builtin' | 'service'>('builtin');
@@ -622,7 +625,11 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
   // The models the search leaves: each word of it in the name or the family, whatever the case.
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = (models ?? []).filter((model) => {
-    const said = `${model.name} ${modelKind(model.family, model.architecture, messages.families, messages.familyFormat) ?? ''}`.toLowerCase();
+    // What a model is: its name and its architecture; its family only when it is one — « qwen » finds no LFM that
+    // speaks Qwen's format (Paul, 2026-12-04).
+    const genuine = model.family !== null && (!model.architecture || model.architecture.toLowerCase().startsWith(model.family));
+    const family = genuine && model.family ? messages.families[model.family] : '';
+    const said = `${model.name} ${model.architecture ?? ''} ${family}`.toLowerCase();
     return words.every((word) => said.includes(word));
   });
 
@@ -632,6 +639,22 @@ export function FirstRun({ messages, locale, onReady, onService, onBack }: First
         <header className="aparte-card__header engine-setup__header">
           <div className="first-run__top">
             <p className="first-run__brand">{text.brand}</p>
+            {/* Before any model this is the only screen: the app's update is reached from here too (Paul, 2026-12-04). */}
+            {updates.ready > 0 || updates.checkFailed ? (
+              <button
+                type="button"
+                className="aparte-btn aparte-btn--sm aparte-btn--ghost first-run__updates"
+                aria-label={updates.ready > 0 ? messages.updates.openCount(updates.ready) : messages.updates.openFailed}
+                onClick={() => updates.setOpen(true)}
+              >
+                <Icon name="update" />
+                {messages.updates.open}
+                <span
+                  className={`aparte-badge aparte-badge--dot ${updates.ready > 0 ? 'aparte-badge--primary' : 'aparte-badge--warning'}`}
+                  aria-hidden="true"
+                />
+              </button>
+            ) : null}
             {onBack ? (
               <button type="button" className="aparte-btn aparte-btn--sm aparte-btn--ghost" onClick={onBack}>
                 {text.back}
