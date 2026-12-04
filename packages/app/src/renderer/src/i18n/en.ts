@@ -6,6 +6,7 @@ export const en: Messages = {
   },
   units: { b: 'B', kb: 'KB', mb: 'MB', gb: 'GB' },
   families: { qwen: 'Qwen', gemma: 'Gemma', llama: 'Llama', mistral: 'Mistral', 'gpt-oss': 'gpt-oss' },
+  familyFormat: (family, architecture) => `${family} format · ${architecture}`,
   composer: {
     placeholder: 'Reply, or ask something else…',
   },
@@ -24,6 +25,9 @@ export const en: Messages = {
     title: 'Let’s set up the engine',
     lede: 'The built-in engine runs your model with llama.cpp and keeps the memory of each conversation. You can also plug in a service you already have. Nothing is loaded or sent before you click.',
     modelsLegend: 'Models found',
+    searchModels: 'Search for a model',
+    searchModelsPlaceholder: 'Name, family…',
+    noModelMatches: (query) => `No model matches “${query}”.`,
     searching: 'Looking for models…',
     perToken: (size) => `${size} per token`,
     verdict: { fits: 'fits', tight: 'tight', 'too-big': 'too big', unknown: 'not measured' },
@@ -82,6 +86,13 @@ export const en: Messages = {
     },
     columns: { file: 'File', size: 'Size', perToken: 'Memory / token', vram: (k) => `Video memory at ${k}k` },
     foundIn: 'Found in',
+    sources: {
+      bonaparte: (n) => `bonaparte's models (${n})`,
+      lmstudio: (n) => `LM Studio (${n})`,
+      'hf-cache': (n) => `the Hugging Face cache (${n})`,
+      custom: (n) => `your folders (${n})`,
+      manual: (n) => `your files (${n})`,
+    },
     addFolder: 'Add a folder…',
     recommended: {
       title: 'Recommended for your machine',

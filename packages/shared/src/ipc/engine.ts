@@ -54,6 +54,8 @@ export const modelChoiceSchema = z.object({
   sizeBytes: z.number(),
   source: z.enum(['bonaparte', 'lmstudio', 'hf-cache', 'custom', 'manual']),
   family: familyIdSchema.nullable(),
+  /** The architecture its header says: a family is the format it speaks (Paul, 2026-12-04: LFM shown as « Qwen »). */
+  architecture: z.string().nullable(),
   supported: z.boolean(),
   problem: z.enum(['unsupported-family', 'no-chat-template', 'unreadable']).optional(),
   kvBytesPerToken: z.number().nullable(),
