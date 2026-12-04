@@ -36,6 +36,66 @@ export function updatesCount(view: UpdatesView | null): number {
   return view ? (view.app ? 1 : 0) + (view.llama ? 1 : 0) + view.models.length : 0;
 }
 
+/**
+ * The entry « Mises à jour »: how many are ready, read at start, when the main process says so, and as the dialog
+ * closes; and whether the app's own update could not be checked (audit N4), never silence. The sidebar and the first
+ * launch both offer it — before any model, the first launch is the only screen (Paul, 2026-12-04).
+ */
+/** The last version of the app offered by itself at start: offered once, kept in this window's own storage. */
+const OFFERED_KEY = 'bonaparte.update-offered';
+
+export function offeredBefore(version: string): boolean {
+  try {
+    return localStorage.getItem(OFFERED_KEY) === version;
+  } catch {
+    return false;
+  }
+}
+
+export function rememberOffered(version: string): void {
+  try {
+    localStorage.setItem(OFFERED_KEY, version);
+  } catch {
+    // Without storage it is offered again at the next start: never worse than silence.
+  }
+}
+
+export interface UpdatesEntry {
+  open: boolean;
+  setOpen(open: boolean): void;
+  ready: number;
+  checkFailed: boolean;
+  /** The version of the app offered; null when none is. */
+  appVersion: string | null;
+}
+
+export function useUpdatesEntry(): UpdatesEntry {
+  const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(0);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) return;
+    let live = true;
+    const read = (): void =>
+      void bridge.invoke(updatesList, { check: false }).then((view) => {
+        if (!live) return;
+        setReady(updatesCount(view));
+        setCheckFailed(view.appCheck !== null);
+        setAppVersion(view.app?.version ?? null);
+      });
+    read();
+    const off = bridge.on((event) => {
+      if (event.kind === 'updates') read();
+    });
+    return () => {
+      live = false;
+      off();
+    };
+  }, [open]);
+  return { open, setOpen, ready, checkFailed, appVersion };
+}
+
 const percent = (progress: { done: number; total: number | null } | null): number | null =>
   progress && progress.total ? Math.min(100, Math.floor((progress.done / progress.total) * 100)) : null;
 

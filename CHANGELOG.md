@@ -25,6 +25,13 @@ What the first install on a real machine showed, with many models on the disk.
 - **The title bar**: the scrollbar of the first launch, the settings and
   « À traiter » starts under the title bar, never under Windows' buttons.
 
+### Changed
+
+- **A new version of the app is offered at start**: « Mises à jour » opens by
+  itself, once per version, as a confirmation — nothing is installed without
+  a click; closed, its entry stays. The first launch offers it too, before
+  any model is loaded.
+
 ## [0.1.0] - 2026-11-21
 
 The first version, restarted from zero on apartéJS 1.7 and built on 1.16:

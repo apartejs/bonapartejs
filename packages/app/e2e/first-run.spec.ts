@@ -273,3 +273,18 @@ test('many models: the list scrolls on its own, « Démarrer » stays in sight, 
   await expect(rows).toHaveCount(0);
   await expect(page.locator('.first-run__model-list')).toContainText('Aucun modèle ne correspond à « introuvable ».');
 });
+
+// Paul, 2026-12-04: on the first launch, before any model, the update could not be reached — « Mises à jour » lived
+// in the sidebar only, which comes once an engine is chosen.
+test('the first launch offers the app’s update too, before any model is loaded', async ({ launch }) => {
+  const update = JSON.stringify({ version: '0.2.0', bytes: 90 * 1024 * 1024, notes: 'Ce que la première installation a montré.' });
+  const { page } = await launch({ managed: { models: MODELS }, env: { BONAPARTE_E2E_UPDATE: update } });
+  await expect(page.getByRole('heading', { name: 'Préparons le moteur' })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Mises à jour' });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await expect(dialog).toContainText('0.2.0');
+  await dialog.getByRole('button', { name: 'Fermer' }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: 'Mises à jour, 1 prête' }).click();
+  await expect(dialog).toBeVisible();
+});

@@ -18,13 +18,17 @@ test('no update ready: no entry in the sidebar', async ({ launch }) => {
 
 test('the app’s update: its card says its cost, and « Redémarrer » waits for the end of the reply', async ({ launch }) => {
   const { page, app } = await launch({ engine: { responder: () => 'un deux trois quatre cinq six sept huit', paceMs: 250 }, env: { BONAPARTE_E2E_UPDATE: UPDATE } });
+  // A new version of the app is offered by itself at start, as a confirmation (Paul, 2026-12-04); closed, the entry stays.
+  const dialog = page.getByRole('dialog', { name: 'Mises à jour' });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await dialog.getByRole('button', { name: 'Fermer' }).click();
+  await expect(dialog).toBeHidden();
   const entry = page.getByRole('button', { name: 'Mises à jour, 1 prête' });
-  await expect(entry).toBeVisible({ timeout: 15_000 });
+  await expect(entry).toBeVisible();
 
   const ui = chat(page);
   await ui.send('Compte');
   await entry.click();
-  const dialog = page.getByRole('dialog', { name: 'Mises à jour' });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('Une mise à jour est prête. Elle dit ce qu’elle coûte avant de le faire.');
   const card = dialog.locator('.update-card').first();
@@ -44,8 +48,9 @@ test('the app’s update: its card says its cost, and « Redémarrer » waits fo
 
 test('« Mettre à jour l’app toute seule »: off by default — the download said first —, switched on and kept (review of round 6)', async ({ launch }) => {
   const { page } = await launch({ engine: { responder: () => 'ok' }, env: { BONAPARTE_E2E_UPDATE: UPDATE } });
-  await page.getByRole('button', { name: 'Mises à jour, 1 prête' }).click({ timeout: 15_000 });
+  // Offered by itself at start.
   const dialog = page.getByRole('dialog', { name: 'Mises à jour' });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
   const auto = dialog.getByRole('switch', { name: 'Mettre à jour l’app toute seule.' });
   await expect(dialog).toContainText('Le moteur et le modèle demandent toujours.');
   // Off: nothing is downloaded unannounced, and the app's card says what it downloads first.

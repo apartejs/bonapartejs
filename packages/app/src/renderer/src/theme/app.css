@@ -412,7 +412,8 @@ body {
   bottom: 0;
   z-index: 1;
   padding-bottom: var(--aparte-space-4);
-  background: var(--aparte-bg);
+  /* The card's own background (aparté's surface), not the page's. */
+  background: var(--aparte-surface-1);
 }
 
 .first-run__footer[hidden] {
@@ -3468,6 +3469,12 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: var(--aparte-space-4);
+}
+
+/* « Mises à jour » on the first launch: to the right, before « Retour » when it is there. */
+.first-run__updates {
+  margin-inline-start: auto;
+  gap: var(--aparte-space-2);
 }
 
 .no-engine-card__actions {

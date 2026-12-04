@@ -463,8 +463,7 @@ ${appTokens}`,
   });
 
   // The updates (task 13.1): asked at start then every six hours. A test run's own update is read at once; nothing else is asked.
-  if (options.e2e) void appUpdates.check().then(() => push({ kind: 'updates' }));
-  else {
+  if (!options.e2e) {
     const checkUpdates = () =>
       void readUpdates(core, appUpdates, __BONAPARTE_VERSION__, true)
         .then(() => push({ kind: 'updates' }))
@@ -474,6 +473,9 @@ ${appTokens}`,
   }
 
   window = createMainWindow({ devServerUrl, e2e: options.e2e });
+  // A test run's own update is read at once — once the window exists, so that what it pushes reaches it (a screen
+  // mounted before the check, the first launch, hears it then; one mounted after reads it).
+  if (options.e2e) void appUpdates.check().then(() => push({ kind: 'updates' }));
   // « Moniteur de ressources » (task 12.4): read while its entry is on, once a window shows it.
   core.resources.start();
 
