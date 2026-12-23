@@ -43,13 +43,13 @@ disk I/O, not minutes of GPU time.
 
 ## Install
 
-bonaparte is not published anywhere public yet. The installer is in the
-**releases of this repository**, which is private for now: you need a GitHub
-account with access to it, signed in.
+bonaparte is young (0.1) and its installer is in the
+**[releases of this repository](https://github.com/apartejs/bonapartejs/releases)**,
+free to download, without a GitHub account.
 
-1. On GitHub, open the repository, then **Releases** (on the right of its main
-   page, or `/releases` after its address).
-2. In the newest release, under **Assets**, download
+1. Open the
+   [latest release](https://github.com/apartejs/bonapartejs/releases/latest).
+2. Under **Assets**, download
    `bonaparte-setup-<version>.exe` (Windows, 64-bit). `latest.yml` beside it is
    for the app's own updater: you do not need it.
 3. Run it. It installs for your user only, without administrator rights
@@ -68,10 +68,10 @@ account with access to it, signed in.
   reinstalling Windows. That is your call to make; bonaparte cannot run beside
   it until it is signed.
 
-**Updates.** While the repository is private, the app cannot read its
-releases: « Mises à jour » says so, and a new version is installed the same
-way — download its installer from the releases and run it over the old one.
-Your conversations and settings stay. Each update the app does offer (the
+**Updates.** The app reads the releases of this repository and offers a new
+version in « Mises à jour ». You can also install it by hand: download its
+installer from the releases and run it over the old one. Either way, your
+conversations and settings stay. Each update the app does offer (the
 engine, a model) says what it costs before it is done.
 
 **Where your data goes.** Everything bonaparte keeps — conversations and their
